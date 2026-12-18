@@ -131,6 +131,13 @@ Grok reports the remaining subscription allowance and reset time for its current
 after signing in with `grok login`. Explicit `XAI_API_KEY` connections and custom authentication
 or endpoint configurations do not report subscription limits.
 
+GitHub Copilot, added through the ACP Registry, reports its monthly AI credit or premium request
+allowance under the instance's name. It uses the same login as Copilot CLI: `COPILOT_GITHUB_TOKEN`,
+`GH_TOKEN`, or `GITHUB_TOKEN`, then the stored `copilot login` on Windows and Linux. On macOS, set
+`COPILOT_GITHUB_TOKEN` in the instance's **Environment variables**, since reading Copilot's
+Keychain login would prompt on the server. Plans with an unlimited allowance show no Copilot limit.
+`/usage-limits` on other ACP Registry agents shows only that agent's own limits.
+
 API-key accounts may not report subscription limits. This also applies to Claude connections
 using a proxy through `ANTHROPIC_AUTH_TOKEN`.
 

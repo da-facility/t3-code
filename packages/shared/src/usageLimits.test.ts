@@ -17,6 +17,7 @@ import {
   collectLimitNotices,
   collectLimitPools,
   elapsedShare,
+  limitPoolAgentLabel,
   paceOf,
   paceRemainingPercent,
   usesChatGptSharing,
@@ -1196,6 +1197,52 @@ describe("/usage-limits", () => {
     expect(
       withUsageLimitsCommands([selected], [])[0]?.slashCommands.map((command) => command.name),
     ).toEqual(["usage-limits"]);
+  });
+
+  it("keeps an ACP Registry agent's limits to that agent", () => {
+    const acpRegistry = ProviderDriverKind.make("acpRegistry");
+    const copilot = provider({
+      instanceId: ProviderInstanceId.make("acpRegistry_copilot"),
+      driver: acpRegistry,
+      displayName: "Copilot",
+      iconUrl: "https://cdn.agentclientprotocol.com/registry/v1/latest/github-copilot-cli.svg",
+      usageLimits: {
+        checkedAt: "2026-09-03T11:00:00.000Z",
+        windows: [
+          { id: "premium_interactions", kind: "monthly", label: "AI credits", usedPercent: 80 },
+        ],
+      },
+    });
+    const otherAgent = provider({
+      instanceId: ProviderInstanceId.make("acpRegistry_claude"),
+      driver: acpRegistry,
+      displayName: "Claude ACP",
+    });
+    const providers = [copilot, otherAgent];
+    expect(
+      withUsageLimitsCommands(providers, []).map((item) =>
+        item.slashCommands.map((command) => command.name),
+      ),
+    ).toEqual([["usage-limits"], []]);
+    expect(collectProviderUsageLimits(otherAgent.instanceId, providers, [], now)).toBeNull();
+    expect(
+      collectProviderUsageLimits(copilot.instanceId, providers, [], now)?.accounts.map(
+        (account) => account.id,
+      ),
+    ).toEqual([copilot.instanceId]);
+    const [pool] = collectLimitPools(
+      collectLimitAccounts(
+        new Map([
+          [
+            EnvironmentId.make("local"),
+            { entry: { target: { label: "This device" } }, serverConfig: { providers } },
+          ],
+        ]),
+      ),
+      now,
+    );
+    expect(pool && limitPoolAgentLabel(pool)).toBe("Copilot");
+    expect(pool?.accounts[0]?.iconUrl).toBe(copilot.iconUrl);
   });
 });
 
